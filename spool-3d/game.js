@@ -26,7 +26,7 @@
 
   const bests = () => (tuned || course.seed !== undefined ? trial : saved.best);
   const best = () => bests()[course.id];
-  const view = () => (CAMERAS[saved.camera] ? saved.camera : calm ? 'corner' : 'swing');   // the swing is a lot of motion
+  const view = () => (CAMERAS[saved.camera] ? saved.camera : calm ? 'corner' : 'behind');   // behind is a lot of motion
   const aim = () => saved.aim || (course.id === 'doorstep' ? 'line' : 'reel');
 
   function loadCourse(c) {
