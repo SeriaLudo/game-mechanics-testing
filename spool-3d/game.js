@@ -89,7 +89,10 @@
     labels();
   }
 
-  const hangs = r => r.drops.map(d => Math.round(100 * d.usable / d.drop) + '%').join(', ');
+  function hangs(r) {
+    const all = r.drops.map(d => Math.round(100 * d.usable / d.drop));
+    return all.length > 3 ? `${Math.min(...all)} to ${Math.max(...all)}%` : all.map(n => n + '%').join(', ');
+  }
 
   function why(d) {
     const v = `You hit at ${d.impact.toFixed(0)} m/s; ${tune.lethal} is the limit.`;

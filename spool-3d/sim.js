@@ -337,6 +337,7 @@
     { id: 'no-runway', name: 'No runway', drops: [[9, 42]] },
     { id: 'staircase', name: 'Staircase', drops: [[24, 22], [22, 40], [20, 30]] },
     { id: 'thin-ledge', name: 'Thin ledge', drops: [[26, 38], [11, 34]] },
+    { id: 'ten-down', name: 'Ten down', drops: [[24, 18], [18, 22], [18, 26], [16, 20], [18, 32], [14, 24], [18, 38], [14, 22], [14, 30], [20, 46]] },
   ];
 
   globalThis.Spool = {

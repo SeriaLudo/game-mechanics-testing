@@ -478,7 +478,10 @@
     function build(steps) {
       if (world) { scene.remove(world.group); kit.dispose(world); }
       world = kit.build(steps); scene.add(world.group);
-      sun.target.position.copy(world.middle); sun.position.copy(world.middle).add(new T.Vector3(95, 190, 110));
+      // The shadow area grows with the course, so a tall one is covered from top to bottom.
+      const end = steps[steps.length - 1], size = Math.max(95, Math.hypot(end.x0, end.y) / 2 + 35), k = size / 95, cam = sun.shadow.camera;
+      sun.target.position.copy(world.middle); sun.position.copy(world.middle).add(new T.Vector3(95, 190, 110).multiplyScalar(k));
+      Object.assign(cam, { left: -size, right: size, top: size, bottom: -size, far: 420 * k }); cam.updateProjectionMatrix();
       gl.shadowMap.needsUpdate = true;
     }
     function reset() { strand = null; dust = []; shake = 0; tilt = 0; eye.set = false; }
