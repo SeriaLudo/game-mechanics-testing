@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Spool 3D</title>
+<meta name="claude:search" content="A 3D browser game prototype about jumping off cliffs on a rope. You run at the edge, hold a button to spool out rope, let go to anchor it, then leap: too little rope leaves you dangling, too much and you splat. Red canyon cliffs with painted depth marks, a small climber in a white helmet, four camera views to compare, time medals, a ghost of your best run, a bot to watch and physics sliders. Similar to bungee and one-button timing games.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@500;700&family=Lilita+One&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--ink:#1d1a3a;--rope:#ffe94a;--red:#c93a25;--paper:#fff6e6}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;background:#49bdb6;color:var(--ink);font:500 16px/1.4 Barlow,system-ui,sans-serif}
+body{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none}
+canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
+h1,h2,#time,.big{font-family:"Lilita One",Barlow,sans-serif;font-weight:400;line-height:1;margin:0}
+[hidden]{display:none!important}
+button,select{font:700 16px Barlow,sans-serif;color:var(--ink);background:var(--paper);border:0;border-radius:10px;min-height:44px;padding:8px 14px;cursor:pointer}
+button.main{background:var(--rope)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+#top{position:fixed;top:12px;left:12px;right:12px;display:flex;gap:8px;align-items:flex-start;pointer-events:none}
+#top>*{pointer-events:auto}
+#clock{pointer-events:none;flex:1;color:#fff;text-shadow:0 2px 0 rgba(29,26,58,.55)}
+#time{font-size:34px;font-variant-numeric:tabular-nums}
+#goal{font-weight:700}
+#hint{position:fixed;left:50%;top:84px;transform:translateX(-50%);max-width:calc(100vw - 24px);background:var(--ink);color:#fff;padding:7px 14px;border-radius:10px;font-weight:700;text-align:center;pointer-events:none}
+#hint:empty{display:none}
+.card{position:fixed;left:50%;transform:translateX(-50%);width:min(430px,calc(100vw - 24px));background:var(--paper);border-radius:16px;padding:20px;box-shadow:0 6px 0 rgba(29,26,58,.35)}
+#title{top:max(84px,14vh);max-height:calc(100vh - 100px);overflow:auto}
+#title,#tune{z-index:3}
+#title h1{font-size:64px;color:var(--red)}
+#title p{margin:8px 0 12px}
+#title ul{margin:0 0 16px;padding:0;list-style:none}
+#title li+li{margin-top:6px}
+#title li{display:grid;grid-template-columns:92px 1fr;gap:10px}
+#title li b{font-weight:700}
+#result{top:84px;padding:16px 18px}
+#result h2{font-size:30px}
+#result p{margin:6px 0 10px}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.row button{flex:1}
+.card button:not(.main){background:#ead9bd}
+button:disabled{opacity:.5}
+#gauge{width:100%;height:66px;display:block;margin:4px 0 12px}
+#tune{top:auto;bottom:12px;left:auto;right:12px;transform:none;width:min(330px,calc(100vw - 24px));max-height:calc(100vh - 90px);max-height:calc(100dvh - 24px);overflow:auto;touch-action:pan-y;padding-top:0}
+#tuneTop{position:sticky;top:0;z-index:1;display:flex;justify-content:space-between;align-items:center;background:var(--paper);padding:12px 0 8px}
+#tune h2{font-size:24px}
+#tune label{display:grid;grid-template-columns:1fr auto;font-weight:700;margin-bottom:6px}
+#tune input{grid-column:1/-1;width:100%;height:28px;accent-color:var(--red);margin:0;touch-action:pan-x}
+#pad{display:none}
+.touch #pad{display:block}
+#pad button{position:fixed;bottom:22px;height:84px;border-radius:50%;padding:0;background:rgba(255,246,230,.88);touch-action:none;-webkit-tap-highlight-color:transparent}
+#pad button.on{background:var(--rope)}
+#pL{left:14px;width:68px;height:68px!important;bottom:30px!important;font-size:22px}
+#pR{left:92px;width:84px;font-size:26px}
+#pA{right:14px;width:104px;height:104px!important;font-size:20px}
+#pD{right:28px;width:76px;height:76px!important;bottom:140px!important}
+.konly{display:block}.tonly{display:none}
+.touch .konly{display:none}.touch .tonly{display:block}
+@media(max-width:560px){#top{flex-wrap:wrap}#clock{order:1;flex:1 0 100%;display:flex;gap:10px;align-items:baseline}#top button{white-space:nowrap}#course{flex:1;max-width:none!important}#hint{top:112px!important}#result{top:112px!important}#title{top:112px!important;max-height:calc(100vh - 124px)!important}#top button,#top select{padding:8px 10px;font-size:14px}#time{font-size:28px}#course{max-width:118px}#hint{font-size:15px;width:max-content}}
+@media(max-height:480px){#title{display:flex;flex-direction:column}#title>*{flex:none}#title h1{order:-2}#title .row{order:-1;margin-top:10px}#hint{top:64px}#result{top:62px;padding:12px 16px}#gauge{height:56px}#title{top:62px;max-height:calc(100vh - 70px)}#title h1{font-size:40px}}
+#tagLen,#tagDrop{position:fixed;left:0;top:0;background:var(--ink);color:#fff;font-weight:700;line-height:26px;padding:0 8px;border-radius:8px;white-space:nowrap;pointer-events:none}
+#oops{position:fixed;left:12px;right:12px;bottom:12px;z-index:9;background:#fff;color:#8c1d10;border:3px solid #8c1d10;border-radius:12px;padding:12px;font-weight:700;font-size:15px;white-space:pre-wrap;overflow-wrap:anywhere;max-height:45vh;overflow:auto;user-select:text;-webkit-user-select:text;touch-action:pan-y}
+#loadNote{color:var(--red);font-weight:700}
+@media(max-width:560px){#clock{flex:1 1 40%}#view{order:2}}
+</style>
+</head>
+<body>
+<div id="oops" role="alert" hidden></div>
+<script>
+// Puts any error on the page itself, so it can be read on a phone with no developer tools.
+(function () {
+  const box = document.getElementById('oops'), seen = new Set();
+  window.spoolError = text => {
+    text = String(text).slice(0, 400);
+    if (seen.has(text) || seen.size > 4) return;
+    seen.add(text); box.hidden = false;
+    box.textContent += (box.textContent ? '\n\n' : 'Something broke. Please pass this on:\n') + text;
+  };
+  addEventListener('error', e => {
+    if (e.target && e.target.src) return spoolError("Couldn't load " + e.target.src);
+    if (e.message) spoolError(e.message + '\n' + String(e.filename || '').split('/').pop() + ':' + e.lineno + ':' + e.colno);
+  }, true);
+  addEventListener('unhandledrejection', e => spoolError(e.reason && (e.reason.stack || e.reason.message) || e.reason));
+})();
+</script>
+<canvas id="c" aria-label="Spool 3D game view"></canvas>
+<div id="tagDrop" hidden></div>
+<div id="tagLen" hidden></div>
+<div id="top">
+  <div id="clock"><div id="time">0.00</div><div id="goal"></div></div>
+  <select id="course" aria-label="Course"></select>
+  <button id="aim" title="How much help you get judging the rope"></button>
+  <button id="view" title="Change the camera">Camera</button>
+  <button id="mute">Sound</button>
+  <button id="tuneBtn" aria-expanded="false">Tune</button>
+</div>
+<div id="hint" role="status"></div>
+<div class="card" id="title">
+  <h1>Spool 3D</h1>
+  <p>Get to the bottom fast, in one piece. The closer to the ground your rope catches you, the quicker you're down.</p>
+  <ul class="konly">
+    <li><b>→ or D</b><span>Run at the edge</span></li>
+    <li><b>Hold Space</b><span>Spool out rope. Let go to anchor it where you stand</span></li>
+    <li><b>Tap Space</b><span>Jump, once anchored. In the air, cut the rope</span></li>
+    <li><b>↓ or S</b><span>Let out more rope while you hang</span></li>
+    <li><b>R, C</b><span>Start over, change camera</span></li>
+  </ul>
+  <ul class="tonly">
+    <li><b>Hold ▶</b><span>Run at the edge</span></li>
+    <li><b>Hold Spool</b><span>Spool out rope. Let go to anchor it where you stand</span></li>
+    <li><b>Tap it again</b><span>Jump, once anchored. In the air, cut the rope</span></li>
+    <li><b>Hold Lower</b><span>Let out more rope while you hang</span></li>
+  </ul>
+  <div class="row"><button class="main" id="play" disabled>Loading…</button></div>
+  <p id="loadNote" hidden>This game needs WebGL and one library from the internet. Check your connection, then reload.</p>
+</div>
+<div class="card" id="result" hidden>
+  <h2 id="rHead"></h2>
+  <p id="rText"></p>
+  <canvas id="gauge" role="img" aria-label="Rope length of each attempt, as a share of the drop"></canvas>
+  <div class="row"><button class="main" id="again">Again</button><button id="next">Next course</button><button id="watch">Watch the bot</button></div>
+</div>
+<div class="card" id="tune" hidden>
+  <div id="tuneTop"><h2>Tune</h2><button class="main" id="tClose">Close</button></div>
+  <div id="sliders"></div>
+  <div class="row"><button id="tReset">Reset</button><button id="tCopy">Copy values</button></div>
+  <p id="tNote">Changes restart the run. Best times are only saved with the original values.</p>
+</div>
+<div id="pad"><button id="pL" aria-label="Run left">◀</button><button id="pR" aria-label="Run right">▶</button><button id="pD" hidden>Lower</button><button id="pA">Spool</button></div>
+<script src="sim.js"></script>
+<script src="sound.js"></script>
+<script src="world.js"></script>
+<script src="draw.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
